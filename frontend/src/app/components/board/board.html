@@ -1,0 +1,160 @@
+<div class="board-container">
+  
+  <!-- Header Bar -->
+  <header class="board-header glass-panel">
+    <div class="header-left">
+      <h1 class="project-title">🚀 TeamBoard</h1>
+      <span class="project-tagline">Real-time collaboration canvas</span>
+    </div>
+
+    <!-- Active Collaborators Info -->
+    <div class="header-center">
+      <div class="active-users-bar">
+        <span class="pulse-ring"></span>
+        <span class="active-users-text">Online:</span>
+        <div class="active-users-list">
+          @for (user of onlineUsers; track user.name) {
+            <span 
+              class="user-badge-bubble" 
+              [style.background-color]="user.color"
+              [title]="user.name">
+              {{ user.avatar }}
+              <span class="user-bubble-name">{{ user.name }}</span>
+            </span>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <button class="btn btn-secondary" (click)="toggleActivities()">
+        🕒 History
+      </button>
+      <button class="btn btn-primary" (click)="onCreateTask()">
+        ＋ New Task
+      </button>
+    </div>
+  </header>
+
+  <!-- Filter Bar -->
+  <app-filters></app-filters>
+
+  <!-- Kanban Grid -->
+  <div class="board-grid" cdkDropListGroup>
+    
+    <!-- Todo Column -->
+    <div class="board-column">
+      <div class="column-header">
+        <span class="column-dot todo-dot"></span>
+        <h2>To Do</h2>
+        <span class="column-count">{{ todoTasks.length }}</span>
+      </div>
+      <div 
+        cdkDropList 
+        [cdkDropListData]="todoTasks" 
+        (cdkDropListDropped)="drop($event, 'todo')" 
+        class="column-list">
+        @for (task of todoTasks; track task._id) {
+          <app-task-card [task]="task" cdkDrag [cdkDragData]="task" (taskClick)="onSelectTask(task)"></app-task-card>
+        }
+        @if (todoTasks.length === 0) {
+          <div class="empty-placeholder">Drop tasks here</div>
+        }
+      </div>
+    </div>
+
+    <!-- In Progress Column -->
+    <div class="board-column">
+      <div class="column-header">
+        <span class="column-dot in-progress-dot"></span>
+        <h2>In Progress</h2>
+        <span class="column-count">{{ inProgressTasks.length }}</span>
+      </div>
+      <div 
+        cdkDropList 
+        [cdkDropListData]="inProgressTasks" 
+        (cdkDropListDropped)="drop($event, 'in_progress')" 
+        class="column-list">
+        @for (task of inProgressTasks; track task._id) {
+          <app-task-card [task]="task" cdkDrag [cdkDragData]="task" (taskClick)="onSelectTask(task)"></app-task-card>
+        }
+        @if (inProgressTasks.length === 0) {
+          <div class="empty-placeholder">Drop tasks here</div>
+        }
+      </div>
+    </div>
+
+    <!-- In Review Column -->
+    <div class="board-column">
+      <div class="column-header">
+        <span class="column-dot review-dot"></span>
+        <h2>In Review</h2>
+        <span class="column-count">{{ reviewTasks.length }}</span>
+      </div>
+      <div 
+        cdkDropList 
+        [cdkDropListData]="reviewTasks" 
+        (cdkDropListDropped)="drop($event, 'review')" 
+        class="column-list">
+        @for (task of reviewTasks; track task._id) {
+          <app-task-card [task]="task" cdkDrag [cdkDragData]="task" (taskClick)="onSelectTask(task)"></app-task-card>
+        }
+        @if (reviewTasks.length === 0) {
+          <div class="empty-placeholder">Drop tasks here</div>
+        }
+      </div>
+    </div>
+
+    <!-- Done Column -->
+    <div class="board-column">
+      <div class="column-header">
+        <span class="column-dot done-dot"></span>
+        <h2>Done</h2>
+        <span class="column-count">{{ doneTasks.length }}</span>
+      </div>
+      <div 
+        cdkDropList 
+        [cdkDropListData]="doneTasks" 
+        (cdkDropListDropped)="drop($event, 'done')" 
+        class="column-list">
+        @for (task of doneTasks; track task._id) {
+          <app-task-card [task]="task" cdkDrag [cdkDragData]="task" (taskClick)="onSelectTask(task)"></app-task-card>
+        }
+        @if (doneTasks.length === 0) {
+          <div class="empty-placeholder">Drop tasks here</div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Activity Logs Sidebar Panel -->
+  <div class="activities-sidebar glass-panel" [class.open]="showActivities">
+    <div class="sidebar-header">
+      <h3>Collaboration Logs</h3>
+      <button class="close-sidebar-btn" (click)="toggleActivities()">×</button>
+    </div>
+    <div class="sidebar-body">
+      @for (log of activityLogs; track log._id) {
+        <div class="log-item">
+          <div class="log-avatar" [style.background-color]="log.user.color">
+            {{ log.user.avatar }}
+          </div>
+          <div class="log-content">
+            <p class="log-desc">
+              <strong>{{ log.user.name }}</strong> {{ log.details }}
+            </p>
+            <span class="log-time">{{ log.createdAt | date:'shortTime' }}</span>
+          </div>
+        </div>
+      }
+      @if (activityLogs.length === 0) {
+        <p class="empty-logs">No activity recorded yet.</p>
+      }
+    </div>
+  </div>
+
+  <!-- Task Details Modal Overlay -->
+  @if (selectedTask !== undefined) {
+    <app-task-detail [task]="selectedTask" (close)="onCloseModal()"></app-task-detail>
+  }
+</div>

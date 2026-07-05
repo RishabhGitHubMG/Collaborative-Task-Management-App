@@ -1,0 +1,230 @@
+<div class="modal-backdrop" (click)="onClose()">
+  <div class="modal-content glass-panel" (click)="$event.stopPropagation()">
+    
+    <!-- Header -->
+    <div class="modal-header">
+      <h2>{{ isNew ? 'Create Task' : 'Edit Task' }}</h2>
+      <button class="close-btn" (click)="onClose()">×</button>
+    </div>
+
+    <!-- Active Collaborator Info (When editing existing task) -->
+    @if (!isNew && otherEditors.length > 0) {
+      <div class="editors-alert">
+        ⚠️ <strong>Collaborative Notice:</strong> 
+        @for (ed of otherEditors; track ed.name) {
+          <span class="editor-badge" [style.background-color]="ed.color">
+            {{ ed.avatar }} {{ ed.name }}
+          </span>
+        }
+        {{ otherEditors.length === 1 ? 'is' : 'are' }} also viewing/editing this task.
+      </div>
+    }
+
+    <!-- CONFLICT RESOLUTION UI -->
+    @if (conflictState) {
+      <div class="conflict-container">
+        <div class="conflict-header">
+          <span class="conflict-icon">⚠️</span>
+          <h3>Version Conflict Detected</h3>
+          <p>Another user has modified this task since you opened it. Please resolve the conflict.</p>
+        </div>
+
+        <div class="conflict-side-by-side">
+          <!-- Local Version (Client) -->
+          <div class="conflict-version-card local">
+            <h4>Your Edits</h4>
+            <ul>
+              <li><strong>Title:</strong> {{ localTask.title }}</li>
+              <li><strong>Desc:</strong> {{ localTask.description || '(none)' }}</li>
+              <li><strong>Status:</strong> {{ localTask.status }}</li>
+              <li><strong>Priority:</strong> {{ localTask.priority }}</li>
+              <li><strong>Assignee:</strong> {{ localTask.assignee?.name || 'Unassigned' }}</li>
+              <li><strong>Tags:</strong> {{ localTask.tags.join(', ') || '(none)' }}</li>
+              <li><strong>Subtasks:</strong> {{ localTask.subtasks.length }} items</li>
+            </ul>
+          </div>
+
+          <!-- Server Version (Database) -->
+          <div class="conflict-version-card server">
+            <h4>Latest Database Version (by {{ conflictState.currentTask.lastModifiedBy?.name || 'someone' }})</h4>
+            <ul>
+              <li><strong>Title:</strong> {{ conflictState.currentTask.title }}</li>
+              <li><strong>Desc:</strong> {{ conflictState.currentTask.description || '(none)' }}</li>
+              <li><strong>Status:</strong> {{ conflictState.currentTask.status }}</li>
+              <li><strong>Priority:</strong> {{ conflictState.currentTask.priority }}</li>
+              <li><strong>Assignee:</strong> {{ conflictState.currentTask.assignee?.name || 'Unassigned' }}</li>
+              <li><strong>Tags:</strong> {{ conflictState.currentTask.tags.join(', ') || '(none)' }}</li>
+              <li><strong>Subtasks:</strong> {{ conflictState.currentTask.subtasks.length }} items</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="conflict-actions">
+          <button class="btn btn-secondary" (click)="resolveDiscard()">
+            Discard My Changes & Use Server Version
+          </button>
+          
+          <button class="btn btn-primary" (click)="resolveOverwrite()">
+            Overwrite Server Version (Force Save)
+          </button>
+
+          <button class="btn btn-success" (click)="resolveMerge()">
+            Smart Merge & Review
+          </button>
+        </div>
+      </div>
+    } @else {
+      <!-- STANDARD EDITING FORM -->
+      <form (submit)="onSave()">
+        <div class="modal-body">
+          <!-- Title -->
+          <div class="form-group">
+            <label for="title">Task Title</label>
+            <input 
+              id="title" 
+              type="text" 
+              class="form-control" 
+              [(ngModel)]="localTask.title" 
+              name="title" 
+              placeholder="e.g. Implement WebSockets"
+              required 
+            />
+          </div>
+
+          <!-- Description -->
+          <div class="form-group">
+            <label for="description">Description</label>
+            <textarea 
+              id="description" 
+              class="form-control" 
+              rows="3" 
+              [(ngModel)]="localTask.description" 
+              name="description"
+              placeholder="Describe the task..."
+            ></textarea>
+          </div>
+
+          <div class="form-row">
+            <!-- Status -->
+            <div class="form-group col">
+              <label for="status">Status</label>
+              <select id="status" class="form-control" [(ngModel)]="localTask.status" name="status">
+                <option value="todo">To Do</option>
+                <option value="in_progress">In Progress</option>
+                <option value="review">In Review</option>
+                <option value="done">Done</option>
+              </select>
+            </div>
+
+            <!-- Priority -->
+            <div class="form-group col">
+              <label for="priority">Priority</label>
+              <select id="priority" class="form-control" [(ngModel)]="localTask.priority" name="priority">
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <!-- Assignee Selection -->
+            <div class="form-group col">
+              <label for="assignee">Assignee</label>
+              <select id="assignee" class="form-control" [ngModel]="selectedAssigneeIndex" (ngModelChange)="onAssigneeChange($event)">
+                <option [value]="-1">Unassigned</option>
+                @for (u of onlineUsers; track u.name; let idx = $index) {
+                  <option [value]="idx">
+                    {{ u.avatar }} {{ u.name }}
+                  </option>
+                }
+              </select>
+            </div>
+
+            <!-- Due Date -->
+            <div class="form-group col">
+              <label for="dueDate">Due Date</label>
+              <input 
+                id="dueDate" 
+                type="date" 
+                class="form-control" 
+                [(ngModel)]="localTask.dueDate" 
+                name="dueDate" 
+              />
+            </div>
+          </div>
+
+          <!-- Tags -->
+          <div class="form-group">
+            <label>Tags</label>
+            <div class="tags-input-container">
+              <div class="tags-list">
+                @for (tag of localTask.tags; track tag; let i = $index) {
+                  <span class="tag-badge">
+                    #{{ tag }}
+                    <button type="button" class="remove-tag" (click)="removeTag(i)">×</button>
+                  </span>
+                }
+              </div>
+              <div class="tag-input-row">
+                <input 
+                  type="text" 
+                  class="form-control tag-inner-input" 
+                  placeholder="Add a tag..." 
+                  [(ngModel)]="newTag"
+                  name="newTag"
+                  (keydown.enter)="$event.preventDefault(); addTag()"
+                />
+                <button type="button" class="btn btn-secondary btn-sm" (click)="addTag()">Add</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subtasks -->
+          <div class="form-group">
+            <label>Subtasks</label>
+            <div class="subtasks-container">
+              @for (st of localTask.subtasks; track st.title; let i = $index) {
+                <div class="subtask-row">
+                  <input 
+                    type="checkbox" 
+                    [(ngModel)]="st.completed" 
+                    name="subtask-{{i}}" 
+                  />
+                  <span [class.completed]="st.completed">{{ st.title }}</span>
+                  <button type="button" class="remove-subtask" (click)="removeSubtask(i)">×</button>
+                </div>
+              }
+              <div class="subtask-input-row">
+                <input 
+                  type="text" 
+                  class="form-control subtask-inner-input" 
+                  placeholder="New subtask item..." 
+                  [(ngModel)]="newSubtaskTitle"
+                  name="newSubtaskTitle"
+                  (keydown.enter)="$event.preventDefault(); addSubtask()"
+                />
+                <button type="button" class="btn btn-secondary btn-sm" (click)="addSubtask()">Add</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer Actions -->
+        <div class="modal-footer">
+          <div class="footer-left-actions">
+            @if (!isNew) {
+              <button type="button" class="btn btn-danger" (click)="onDelete()">Delete</button>
+            }
+          </div>
+          <div class="footer-right-actions">
+            <button type="button" class="btn btn-secondary" (click)="onClose()">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="!localTask.title.trim()">
+              {{ isNew ? 'Create' : 'Save Changes' }}
+            </button>
+          </div>
+        </div>
+      </form>
+    }
+  </div>
+</div>

@@ -1,0 +1,60 @@
+<div class="filters-container glass-panel">
+  <div class="search-box">
+    <span class="search-icon">🔍</span>
+    <input 
+      type="text" 
+      class="search-input" 
+      placeholder="Search tasks by title or description..." 
+      [ngModel]="filters.search"
+      (ngModelChange)="onSearchChange($event)"
+    />
+  </div>
+
+  <div class="filter-actions">
+    <!-- Priorities -->
+    <div class="filter-group">
+      <span class="filter-label">Priority:</span>
+      <div class="filter-options">
+        <button 
+          class="filter-chip" 
+          [class.active]="filters.priorities.includes('low')"
+          (click)="togglePriority('low')">Low</button>
+        <button 
+          class="filter-chip" 
+          [class.active]="filters.priorities.includes('medium')"
+          (click)="togglePriority('medium')">Medium</button>
+        <button 
+          class="filter-chip" 
+          [class.active]="filters.priorities.includes('high')"
+          (click)="togglePriority('high')">High</button>
+      </div>
+    </div>
+
+    <!-- Tags -->
+    @if (availableTags.length > 0) {
+      <div class="filter-group">
+        <span class="filter-label">Tags:</span>
+        <div class="filter-options tags-options">
+          @for (tag of availableTags; track tag) {
+            <button 
+              class="tag-chip" 
+              [class.active]="filters.tags.includes(tag)"
+              (click)="toggleTag(tag)">
+              #{{ tag }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Sorting -->
+    <div class="filter-group">
+      <span class="filter-label">Sort:</span>
+      <select class="sort-select" [ngModel]="filters.sortBy" (ngModelChange)="onSortChange($event)">
+        <option value="createdAt">Last Updated</option>
+        <option value="dueDate">Due Date</option>
+        <option value="priority">Priority</option>
+      </select>
+    </div>
+  </div>
+</div>

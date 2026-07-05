@@ -1,0 +1,56 @@
+<div class="auth-container glass-panel">
+  <h2 class="auth-title">Join Collaborative Workspace</h2>
+  <p class="auth-subtitle">Set your identity to collaborate in real-time with team members.</p>
+
+  <form (submit)="onSubmit()">
+    <div class="form-group">
+      <label for="username">Your Name</label>
+      <input 
+        id="username"
+        type="text" 
+        class="form-control" 
+        [(ngModel)]="name" 
+        name="name" 
+        placeholder="Enter your name..." 
+        required
+        autocomplete="off"
+        maxlength="20"
+      />
+    </div>
+
+    <div class="form-group">
+      <label>Select Avatar</label>
+      <div class="avatars-grid">
+        @for (av of avatars; track av) {
+          <button 
+            type="button" 
+            class="avatar-btn" 
+            [class.active]="avatar === av" 
+            (click)="selectAvatar(av)">
+            {{ av }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Choose Color Theme</label>
+      <div class="colors-grid">
+        @for (col of colors; track col) {
+          <button 
+            type="button" 
+            class="color-btn" 
+            [style.background-color]="col"
+            [class.active]="color === col" 
+            (click)="selectColor(col)">
+            <span class="checkmark" *ngIf="color === col">✓</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary w-full" [disabled]="!name.trim()">
+      Join Session
+    </button>
+  </form>
+</div>

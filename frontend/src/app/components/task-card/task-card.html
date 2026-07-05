@@ -1,0 +1,60 @@
+<div class="task-card" [class.priority-high]="task.priority === 'high'" [class.priority-medium]="task.priority === 'medium'" [class.priority-low]="task.priority === 'low'" (click)="onClick()">
+  <!-- Editors presence indicator -->
+  @if (editors && editors.length > 0) {
+    <div class="editors-indicator">
+      @for (editor of editors; track editor.name) {
+        <span 
+          class="editor-pulse-avatar" 
+          [style.background-color]="editor.color"
+          [title]="editor.name + ' is editing this task'">
+          {{ editor.avatar }}
+        </span>
+      }
+      <span class="pulse-text">editing</span>
+    </div>
+  }
+
+  <div class="card-header">
+    <span class="badge" [class]="'badge-' + task.priority">{{ task.priority }}</span>
+  </div>
+
+  <h3 class="card-title">{{ task.title }}</h3>
+  <p class="card-desc">{{ task.description | slice:0:80 }}{{ task.description.length > 80 ? '...' : '' }}</p>
+
+  @if (task.tags && task.tags.length > 0) {
+    <div class="card-tags">
+      @for (tag of task.tags; track tag) {
+        <span class="tag-label">#{{ tag }}</span>
+      }
+    </div>
+  }
+
+  <div class="card-footer">
+    <div class="footer-left">
+      @if (task.dueDate) {
+        <span class="due-badge" [class.overdue]="isOverdue(task.dueDate)">
+          📅 {{ task.dueDate | date:'MMM d' }}
+        </span>
+      }
+
+      @if (task.subtasks && task.subtasks.length > 0) {
+        <span class="subtask-badge">
+          ☑️ {{ completedSubtasksCount }}/{{ task.subtasks.length }}
+        </span>
+      }
+    </div>
+
+    <div class="footer-right">
+      @if (task.assignee) {
+        <div 
+          class="assignee-avatar" 
+          [style.background-color]="task.assignee.color"
+          [title]="task.assignee.name">
+          {{ task.assignee.avatar }}
+        </div>
+      } @else {
+        <div class="unassigned-avatar" title="Unassigned">👤</div>
+      }
+    </div>
+  </div>
+</div>

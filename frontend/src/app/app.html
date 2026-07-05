@@ -1,0 +1,7 @@
+<main class="app-main-layout">
+  @if (currentUser === null) {
+    <app-auth></app-auth>
+  } @else {
+    <app-board></app-board>
+  }
+</main>
